@@ -1,7 +1,7 @@
 interface:
   display_name: "Video Prompt Maker"
-  short_description: "Structured video-generation prompts for any model"
-  default_prompt: "Use $video-prompt-maker to structure this scene as a video-generation prompt."
+  short_description: "Video prompts and Seed Audio 1.5 sound directions"
+  default_prompt: "Use $video-prompt-maker to write a video-generation prompt or a Seed Audio 1.5 speech/SFX prompt from my request."
 
 policy:
   allow_implicit_invocation: true

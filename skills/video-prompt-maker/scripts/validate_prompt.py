@@ -15,6 +15,8 @@ MODEL_LIMITS = {
     "MiniMax H3": 6500,
     "Kling 3.0": 8000,
     "Kling 4.0": 14000,
+    "HappyWan": 25000,
+    "Seed Audio 1.5": 10000,
 }
 MODEL_SLUGS = {
     "Seedance 2.0": "seedance-2.0",
@@ -22,6 +24,8 @@ MODEL_SLUGS = {
     "MiniMax H3": "minimax-h3",
     "Kling 3.0": "kling-3.0",
     "Kling 4.0": "kling-4.0",
+    "HappyWan": "happywan",
+    "Seed Audio 1.5": "seed-audio-1.5",
 }
 MODEL_ALIASES = {
     "Seedance 2.0": ("Seedance 2.0", "시댄스 2.0"),
@@ -29,7 +33,15 @@ MODEL_ALIASES = {
     "MiniMax H3": ("MiniMax H3", "미니맥스 H3"),
     "Kling 3.0": ("Kling 3.0", "Kling 3", "클링 3.0", "클링 3"),
     "Kling 4.0": ("Kling 4.0", "Kling 4", "클링 4.0", "클링 4"),
+    "HappyWan": ("HappyWan", "Happy Wan", "해피완", "해피 완", "happywan-prime", "happywan-prime-us"),
+    "Seed Audio 1.5": (
+        "Seed Audio 1.5", "Seed-Audio-1.5", "SeedAudio 1.5",
+        "시드 오디오 1.5", "시드오디오1.5", "씨드 오디오 1.5",
+        "doubao-seed-audio-1-5-261128", "dola-seed-audio-1-5-261128",
+    ),
 }
+MODEL_MODALITIES = {model: "video" for model in MODEL_LIMITS}
+MODEL_MODALITIES["Seed Audio 1.5"] = "audio"
 # Backward-compatible alias for callers that imported the original default cap.
 MAX_CHARS = MODEL_LIMITS[DEFAULT_MODEL]
 DIRECTIVE = "[Sound] no music"
@@ -65,6 +77,7 @@ class ModelPolicy:
     model: str
     max_chars: int
     slug: str
+    modality: str = "video"
 
 
 @dataclass(frozen=True)
@@ -75,6 +88,7 @@ class ValidationResult:
     violations: tuple[str, ...]
     model: str = DEFAULT_MODEL
     max_chars: int = MAX_CHARS
+    modality: str = "video"
 
 
 def normalize_model_name(value: str) -> str:
@@ -119,11 +133,14 @@ def resolve_model_policy(model: str | Iterable[str] | None = None) -> ModelPolic
         ALIAS_TO_MODEL.get(normalize_model_name(value), DEFAULT_MODEL)
         for value in requested
     ]
+    if len({MODEL_MODALITIES[name] for name in resolved}) > 1:
+        raise ValueError("mixed video/audio targets require separate prompt bodies")
     selected = min(resolved, key=lambda name: MODEL_LIMITS[name])
     return ModelPolicy(
         model=selected,
         max_chars=MODEL_LIMITS[selected],
         slug=MODEL_SLUGS[selected],
+        modality=MODEL_MODALITIES[selected],
     )
 
 
@@ -163,6 +180,7 @@ def validate_prompt(
         violations=tuple(violations),
         model=policy.model,
         max_chars=policy.max_chars,
+        modality=policy.modality,
     )
 
 
@@ -181,16 +199,21 @@ def main(argv: list[str] | None = None) -> int:
         action="append",
         help=(
             "Target model. Repeat for a shared prompt; the smallest applicable "
-            "limit is used. Defaults to Seedance 2.0."
+            "limit is used. Mixed video/audio targets require separate bodies. "
+            "Defaults to Seedance 2.0."
         ),
     )
     args = parser.parse_args(argv)
+    try:
+        policy = resolve_model_policy(args.model)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     try:
         prompt = read_prompt(args.path)
     except (OSError, UnicodeError) as error:
         print(f"error: cannot read prompt: {error}", file=sys.stderr)
         return 2
-    policy = resolve_model_policy(args.model)
     result = validate_prompt(prompt, model=args.model)
     print(
         f"ok={str(result.ok).lower()} "
@@ -198,7 +221,8 @@ def main(argv: list[str] | None = None) -> int:
         f"utf16_units={result.utf16_units} "
         f"violations={','.join(result.violations) or 'none'} "
         f"model={policy.slug} "
-        f"max_chars={result.max_chars}"
+        f"max_chars={result.max_chars} "
+        f"modality={policy.modality}"
     )
     return 0 if result.ok else 1
 

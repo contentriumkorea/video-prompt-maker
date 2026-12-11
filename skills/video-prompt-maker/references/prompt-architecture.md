@@ -2,11 +2,11 @@
 
 ## Authority boundary
 
-Use official documentation for the named model only to understand supported inputs, asset roles, and product limitations. Do not present undocumented behavior as supported or guaranteed. Treat the Seedance 2.0 natural-language structure as this skill's cross-model house style, not as an official format for every model. Treat the model-specific character ceilings and exact `[Sound] no music` directive as user-defined house rules, not official model syntax.
+Use official documentation for the named model to understand supported inputs, asset roles, and product limitations. Do not present undocumented behavior as supported or guaranteed. Treat the Seedance 2.0 natural-language structure as this skill's cross-model house style for video, not as an official format for every model. The exact `[Sound] no music` directive and conservative counting convention are house rules, not official model syntax. Earlier character ceilings are user-defined; HappyWan and Seed Audio 1.5 use the provider-documented prompt ceilings cited in `model-profiles.md`.
 
 ## Semantic order
 
-Build every prompt once in this order:
+Build video prompts once in this order. For Seed Audio 1.5, first read `model-profiles.md` and use its audio-only order; do not add visual, camera, or facial instructions to sound.
 
 1. Subject and observable motion.
 2. Environment, spatial state, and motivated lighting.
@@ -19,6 +19,8 @@ Build every prompt once in this order:
 Use natural prose for the scene groups. After camera/composition, write exactly one consolidated `Style:` clause. Place `[Sound] no music` after that style clause and place all constraints/continuity locks after the Sound line. Do not scatter visual-style instructions before or after the single style clause. Keep subject motion separate from camera movement. Give each shot one dominant visual event and one dominant camera movement; a locked-off camera counts as the shot's single camera instruction.
 
 ## Input branches
+
+Resolve provider and task before choosing a branch. HappyWan frame mode and multimodal reference mode cannot be combined as one API request; Seed Audio 1.5 has its own incompatible reference combinations and a dubbing mode without a prompt field. Apply the model profile instead of silently dropping an asset or inventing a field.
 
 For character performance, distinguish shared scene continuity, shot framing/camera, and cue-linked acting beats while drafting. Compile them into the order above rather than adding a second mandatory schema. One dominant event can contain several small connected reactions; those changes do not require extra shots or camera movements. Use relative dialogue/event cues before exact timestamps, and carry each beat's exit state forward. See `acting-performance.md`.
 

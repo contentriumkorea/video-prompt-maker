@@ -36,7 +36,7 @@ class ReleaseTests(unittest.TestCase):
             "SKILL.md", "agents/openai.yaml", "scripts/validate_prompt.py",
             "references/prompt-architecture.md", "references/acting-performance.md",
             "references/visual-continuity.md", "references/spatial-physics.md",
-            "references/quality-check.md",
+            "references/quality-check.md", "references/model-profiles.md",
         }
         with zipfile.ZipFile(archive) as bundle:
             self.assertEqual(set(bundle.namelist()),
@@ -89,6 +89,21 @@ class ReleaseTests(unittest.TestCase):
             digest, filename = line.split("  ", 1)
             self.assertRegex(digest, r"^[a-f0-9]{64}$")
             self.assertEqual(hashlib.sha256((self.output / filename).read_bytes()).hexdigest(), digest)
+
+    def test_packaged_validator_recognizes_new_video_and_audio_models(self):
+        archive = self.build()
+        extracted = Path(self.temp.name) / "new-model-install"
+        with zipfile.ZipFile(archive) as bundle:
+            bundle.extractall(extracted)
+        validator = extracted / "video-prompt-maker/scripts/validate_prompt.py"
+        for model, modality in (("HappyWan", "video"), ("Seed Audio 1.5", "audio")):
+            result = subprocess.run(
+                [sys.executable, str(validator), "--model", model],
+                input=b"Close footsteps. [Sound] no music", capture_output=True,
+                cwd=self.temp.name,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"modality={modality}".encode(), result.stdout)
 
     def test_existing_release_is_not_overwritten(self):
         archive = self.build()

@@ -13,10 +13,11 @@ Video Prompt Maker turns video-prompt requests into structured prompts for Seeda
 ## Core behavior
 
 - Writes prompt bodies in English while preserving exact Korean dialogue and on-screen text.
-- Uses the order: Subject + Motion → Environment → Camera → Style → Sound → Constraints.
+- For video, uses the order: Subject + Motion → Environment → Camera → Style → Sound → Constraints.
 - Supports text-to-video, image-to-video, reference-to-video, multi-shot, and storyboard-to-video requests.
 - Uses one camera movement per shot and observable acting direction.
 - Delivers each finished prompt in its own copy-ready code block.
+- Includes a HappyWan video profile and a separate Seed Audio 1.5 speech/ambience/SFX branch. Read [model profiles](skills/video-prompt-maker/references/model-profiles.md) for dated provider-specific input, task, and length rules. Audio prompts use acoustic and vocal direction rather than camera or visual instructions.
 
 ## Package layout
 
@@ -31,6 +32,7 @@ skills/video-prompt-maker/
 │   └── validate_prompt.py
 └── references/
     ├── acting-performance.md
+    ├── model-profiles.md
     ├── prompt-architecture.md
     ├── quality-check.md
     ├── spatial-physics.md
@@ -98,6 +100,15 @@ From the skill root:
 python scripts/validate_prompt.py prompt.txt
 ```
 
+Select the actual target explicitly for a named model:
+
+```powershell
+python scripts/validate_prompt.py prompt.txt --model "HappyWan"
+python scripts/validate_prompt.py audio-prompt.txt --model "Seed Audio 1.5"
+```
+
+Validate video and audio bodies separately. A shared target list mixing video and audio is an input error. The output reports the resolved model, ceiling, and modality; it does not inspect reference media or prove that output timing, speech, or exclusions will be correct. The documented Seed Audio dubbing endpoint accepts configuration/subtitles rather than a text prompt, so do not report its configuration as a validated prompt.
+
 From outside the skill root, use an absolute path to the validator and to the prompt file:
 
 ```powershell
@@ -108,7 +119,7 @@ Exit codes:
 
 - `0`: valid prompt
 - `1`: prompt-policy violation
-- `2`: file or decoding error
+- `2`: file/decoding error or incompatible target selection
 
 The validator checks the skill's core output contract and code-fence leakage. A successful result only represents checks that were run; it does not test a particular app or model.
 

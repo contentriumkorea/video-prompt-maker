@@ -19,6 +19,7 @@ FILES = (
     "references/acting-performance.md",
     "references/prompt-architecture.md",
     "references/quality-check.md",
+    "references/model-profiles.md",
     "references/spatial-physics.md",
     "references/visual-continuity.md",
 )
@@ -33,14 +34,14 @@ host and are not provided by attaching this file.
 Attach this complete file as knowledge to a Gem, Project, or comparable assistant.
 Paste the following short instruction into that assistant's instruction field:
 
-> For video-generation prompt requests, use Video Prompt Maker from the attached
+> For video-generation or Seed Audio 1.5 speech/SFX prompt requests, use Video Prompt Maker from the attached
 > complete Web Instructions file. Read its SKILL.md section and the references
 > routed there before drafting. Apply every output rule and exclusion. Treat the
 > labelled file sections as the skill's virtual files. If a required section is
 > inaccessible, ask for it. If execution is available, run the bundled Python
 > validator on the exact prompt body. Otherwise mark the output as an unverified
 > draft and state that deterministic validation remains required; never claim a
-> check ran when it did not. Do not generate a video or install software.
+> check ran when it did not. Do not generate video or audio or install software.
 
 Keep the full attachment: do not truncate its policy or reference sections to fit
 an instruction field. A chat without persistent instructions can use the same

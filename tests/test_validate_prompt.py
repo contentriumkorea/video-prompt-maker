@@ -18,6 +18,8 @@ MODEL_LIMITS = {
     "MiniMax H3": 6500,
     "Kling 3.0": 8000,
     "Kling 4.0": 14000,
+    "HappyWan": 25000,
+    "Seed Audio 1.5": 10000,
 }
 
 
@@ -84,6 +86,13 @@ class ValidatePromptTests(unittest.TestCase):
             "KLING 4": ("Kling 4.0", 14000),
             "클링-4.0": ("Kling 4.0", 14000),
             "클링 4": ("Kling 4.0", 14000),
+            "Happy Wan": ("HappyWan", 25000),
+            "해피완": ("HappyWan", 25000),
+            "happywan-prime-us": ("HappyWan", 25000),
+            "시드 오디오 1.5": ("Seed Audio 1.5", 10000),
+            "Seed-Audio-1.5": ("Seed Audio 1.5", 10000),
+            "dola-seed-audio-1-5-261128": ("Seed Audio 1.5", 10000),
+            "doubao-seed-audio-1-5-261128": ("Seed Audio 1.5", 10000),
         }
         for alias, expected in aliases.items():
             with self.subTest(alias=alias):
@@ -91,7 +100,8 @@ class ValidatePromptTests(unittest.TestCase):
                 self.assertEqual((policy.model, policy.max_chars), expected)
 
     def test_does_not_partially_match_unsupported_versions(self):
-        for model in ("Seedance 2.50", "Kling 3.1", "Kling 4.1", "Kling 4.01", "MiniMax H30"):
+        for model in ("Seedance 2.50", "Kling 3.1", "Kling 4.1", "Kling 4.01", "MiniMax H30",
+                      "HappyWan 2", "HappyHorse", "Seed Audio 1.50", "Seedance 1.5 Pro"):
             with self.subTest(model=model):
                 policy = self.validator.resolve_model_policy(model)
                 self.assertEqual(policy.model, "Seedance 2.0")
@@ -157,6 +167,50 @@ class ValidatePromptTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("unicode-length", result.violations)
         self.assertIn("utf16-length", result.violations)
+
+    def test_new_models_cli_boundary_modality_and_music_contract(self):
+        for model, slug, limit, modality in (
+            ("Happy Wan", "happywan", 25000, "video"),
+            ("시드 오디오 1.5", "seed-audio-1.5", 10000, "audio"),
+        ):
+            for length, expected in ((limit, 0), (limit + 1, 1)):
+                with self.subTest(model=model, length=length):
+                    prompt = DIRECTIVE + "x" * (length - len(DIRECTIVE))
+                    result = subprocess.run(
+                        [sys.executable, str(MODULE_PATH), "--model", model],
+                        input=prompt.encode("utf-8"), capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, expected, result.stderr)
+                    self.assertIn(f"model={slug}".encode(), result.stdout)
+                    self.assertIn(f"modality={modality}".encode(), result.stdout)
+                    self.assertIn(f"max_chars={limit}".encode(), result.stdout)
+            rejected = self.validator.validate_prompt(DIRECTIVE + " background music", model=model)
+            self.assertFalse(rejected.ok)
+            self.assertIn("music-language", rejected.violations)
+
+    def test_audio_body_needs_no_visual_instructions(self):
+        prompt = 'Voice A says only "문을 닫아 주세요." Soft breath. [Sound] no music'
+        result = self.validator.validate_prompt(prompt, model="Seed Audio 1.5")
+        self.assertTrue(result.ok, result.violations)
+        self.assertEqual(result.modality, "audio")
+        aliases = self.validator.resolve_model_policy("Seed Audio 1.5 / 시드오디오1.5")
+        self.assertEqual(aliases.modality, "audio")
+
+    def test_shared_targets_respect_modality_and_smaller_video_cap(self):
+        policy = self.validator.resolve_model_policy("HappyWan / Seedance 2.5")
+        self.assertEqual(policy.max_chars, 14000)
+        self.assertEqual(policy.modality, "video")
+        for targets in ("HappyWan / Seed Audio 1.5", ["Seed Audio 1.5", "Kling 4.0"]):
+            with self.subTest(targets=targets), self.assertRaisesRegex(ValueError, "separate prompt bodies"):
+                self.validator.validate_prompt(DIRECTIVE, model=targets)
+        result = subprocess.run(
+            [sys.executable, str(MODULE_PATH), "--model", "HappyWan", "--model", "Seed Audio 1.5"],
+            input=DIRECTIVE.encode(), capture_output=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"separate prompt bodies", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
 
     def test_rejects_utf16_overflow_from_emoji(self):
         prompt = DIRECTIVE + "😀" + ("x" * (3800 - len(DIRECTIVE) - 1))

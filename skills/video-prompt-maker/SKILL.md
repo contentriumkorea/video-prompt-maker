@@ -1,13 +1,13 @@
 ---
 name: video-prompt-maker
-description: Use when creating, rewriting, reviewing, or troubleshooting video-generation prompts for T2V, I2V, references, multi-shot, or storyboards in any model. Not for generating videos or still images.
+description: Use when creating or reviewing T2V/I2V video-generation prompts or Seed Audio 1.5 speech/SFX prompts. Not for generating media or standalone still images.
 ---
 
 # Video Prompt Maker
 
 ## When to use
 
-Use when a user asks to create, rewrite, translate, optimize, review, or troubleshoot a video-generation prompt for T2V, I2V, reference-to-video, multi-shot, storyboard-to-video, Seedance, Higgsfield, Veo, Kling, Sora, Runway, or another video model; also use for I2V requests with a prompt deliverable that makes an image move. Do not use for a standalone still-image prompt, video editing without a prompt deliverable, actual video generation, or an informational model-spec question.
+Use when a user asks to create, rewrite, translate, optimize, review, or troubleshoot a video-generation prompt for T2V, I2V, reference-to-video, multi-shot, storyboard-to-video, Seedance, HappyWan, Higgsfield, Veo, Kling, Sora, Runway, or another video model; also use for I2V requests with a prompt deliverable that makes an image move. Also use for Seed Audio 1.5 speech, ambience, or sound-effect prompt deliverables. Do not use for a standalone still-image prompt, video editing without a prompt deliverable, actual video or audio generation, or an informational model-spec question.
 
 ## Host and file access
 
@@ -19,7 +19,7 @@ In an instructions-only web environment, the complete web export supplies the sa
 
 ## Non-negotiable output contract
 
-- Always use the Seedance 2.0 house style, including when another model is named.
+- Always use the Seedance 2.0 house style for video prompts, including when another video model is named. Seed Audio 1.5 uses the audio-only branch in the model profiles; do not invent camera or visual instructions for audio.
 - Default to English; preserve exact supplied Korean dialogue/screen text in quotation marks.
 - Deliver each prompt in its own fenced code block.
 - Keep each body at or below the selected model limit by both Unicode characters and UTF-16 code units.
@@ -36,29 +36,35 @@ In an instructions-only web environment, the complete web export supplies the sa
 | MiniMax H3 | 6,500 |
 | Kling 3.0 | 8,000 |
 | Kling 4.0 | 14,000 |
+| HappyWan | 25,000 |
+| Seed Audio 1.5 | 10,000 |
+
+HappyWan and Seed Audio 1.5 ceilings use the provider API documentation cited in `references/model-profiles.md`, checked 2026-12-11. Earlier model ceilings remain user-defined house limits. All are enforced conservatively by both character counts above; do not call that an official Unicode counting specification. Apply a smaller confirmed host limit when present and never rely on provider-side truncation.
 
 - When no target model is named, use the Seedance 2.0 limit.
 - Treat an unlisted target model as Seedance 2.0 for length validation.
 - For separate model variants, apply each variant's own limit independently.
 - For one shared prompt targeting multiple models, use the smallest applicable limit; an unlisted model contributes the Seedance 2.0 default.
+- Write separate video and audio prompt bodies. A shared target list mixing video and Seed Audio 1.5 is rejected; validate each body against its own target.
 
 ## Workflow
 
-1. Classify T2V/I2V/reference, single/multi-shot, dialogue, and repair/compression mode.
+1. Resolve the model, provider, and requested output. Read the model profiles for HappyWan or Seed Audio 1.5 before drafting. Classify video T2V/I2V/reference, single/multi-shot, dialogue, or repair/compression; use the audio branch for Seed Audio 1.5. A dubbing endpoint without a text-prompt input needs configuration guidance, not an invented prompt.
 2. Isolate the current request and map each reference to one responsibility.
-3. Establish first-frame occupancy, geography, facing, gaze, contact, and continuity state only when relevant.
-4. Write observable action/performance, one dominant camera movement per shot, motivated light, and relevant physical cause/effect.
-   For meaningful character performance, connect the immediate objective, dialogue/event cue, visible response, and exit state; use the acting reference for timing and scoped inhibition.
-5. Compile in the single semantic order: subject/motion; environment/spatial state/light; performance/physics; camera/composition; one consolidated visual style clause; dialogue/non-musical sound; constraints/continuity.
-6. Use numbered `Shot N` blocks for multi-shot by default; exact timestamps only when required.
+3. For video, establish first-frame occupancy, geography, facing, gaze, contact, and continuity state only when relevant. For audio, establish sound sources, speaker roles, acoustics, and requested timing instead.
+4. For video, write observable action/performance, one dominant camera movement per shot, motivated light, and relevant physical cause/effect. For audio, write audible event/delivery changes and acoustic cause/effect instead.
+   For meaningful character performance in video, connect the immediate objective, dialogue/event cue, visible response, and exit state; use the acting reference for timing and scoped inhibition. In audio, keep only audible delivery and pauses.
+5. Compile video in the single semantic order: subject/motion; environment/spatial state/light; performance/physics; camera/composition; one consolidated visual style clause; dialogue/non-musical sound; constraints/continuity. For Seed Audio 1.5 use the audio semantic order in the model profiles, retaining one Style clause, exact dialogue, Sound directive, and final constraints.
+6. Use numbered `Shot N` blocks for multi-shot video by default. Use audio event cues for audio; exact timestamps only when required.
 7. Resolve the target model, perform the semantic music review in `references/quality-check.md`, then compress and validate each prompt body with `scripts/validate_prompt.py --model "<target model>"`; omit `--model` only when the request names no model. Revise until exit status 0.
 
 ## Reference routing
 
 - Read `references/prompt-architecture.md` for all builds.
-- Read `references/acting-performance.md` for visible characters or dialogue, including cue-linked performance changes, pauses, and optional facial precision.
-- Read `references/visual-continuity.md` for uploaded assets, I2V, or recurring characters/locations/props.
-- Read `references/spatial-physics.md` for multi-character blocking, continuity, interaction, impact, liquids, cloth, or debris.
+- Read `references/model-profiles.md` for HappyWan and Seed Audio 1.5, their provider/task/input limits, and the audio-only branch.
+- Read `references/acting-performance.md` for visible characters or dialogue, including cue-linked performance changes, pauses, and optional facial precision; skip its visual/facial commands for audio.
+- Read `references/visual-continuity.md` for video with uploaded assets, I2V, or recurring characters/locations/props.
+- Read `references/spatial-physics.md` for video with multi-character blocking, continuity, interaction, impact, liquids, cloth, or debris.
 - Read `references/quality-check.md` before final delivery and for repair/compression.
 
 ## Conflict handling
@@ -67,6 +73,7 @@ In an instructions-only web environment, the complete web export supplies the sa
 - If exact user text alone exceeds the limit, request shortening or a split; never truncate it silently.
 - If music-making is the indispensable visual premise, ask for a non-musical replacement; otherwise convert it to a silent non-performing state.
 - Do not claim that the Seedance house style is an official format for another named model.
+- Reject unsupported reference combinations before writing a prompt. Do not turn Seed Audio into a video generator, substitute Seedance for Seed Audio, or treat HappyHorse as a HappyWan alias.
 
 ## Delivery
 

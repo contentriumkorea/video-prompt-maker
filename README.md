@@ -60,6 +60,8 @@ npx skills add contentriumkorea/video-prompt-maker --skill video-prompt-maker
 | 사진을 움직이는 장면으로 | “첨부 이미지의 인물과 구도를 유지하면서 자연스럽게 움직이는 영상 프롬프트로 작성해줘.” |
 | 여러 장면을 이어 구성 | “이 콘티를 샷별 영상 프롬프트로 정리해줘. 인물과 소품이 이어지도록 해줘.” |
 | 기존 프롬프트 다듬기 | “카메라 지시가 겹치는 부분과 공간 관계를 점검하고, Kling 4.0용 프롬프트로 다듬어줘.” |
+| HappyWan 영상 구성 | “HappyWan용으로 참고 이미지의 인물과 영상의 동작을 구분해 영상 프롬프트를 작성해줘.” |
+| Seed Audio 1.5 사운드 구성 | “Seed Audio 1.5용으로 정확한 한국어 대사와 발소리, 공간의 울림을 정리해줘.” |
 
 </details>
 
@@ -87,7 +89,7 @@ npx skills add contentriumkorea/video-prompt-maker --skill video-prompt-maker
 
 ## 적용 범위와 제한
 
-영상 생성용 프롬프트를 작성·수정·검토하는 스킬입니다. 영상 모델의 지원 입력과 실제 생성 결과는 사용하는 서비스에 따라 달라집니다. Agent Skills 자동 인식·사용 가능 여부는 각 AI 도구와 계정 설정을 확인하세요.
+영상 생성용 프롬프트를 작성·수정·검토하고, Seed Audio 1.5의 음성·환경음·효과음 프롬프트도 정리합니다. HappyWan과 Seed Audio 1.5는 각 모델의 입력 방식에 맞춰 구분하며, 지원 입력과 실제 생성 결과는 사용하는 서비스에 따라 달라집니다. Agent Skills 자동 인식·사용 가능 여부는 각 AI 도구와 계정 설정을 확인하세요.
 
 프롬프트 검사에는 Python 3.10 이상이 필요합니다. 코드 실행이 없는 웹 환경에서는 전체 지침서를 읽을 수 있어야 하며, 실행하지 않은 검증 결과를 통과했다고 표시하지 않습니다.
 
@@ -106,6 +108,8 @@ npx skills add contentriumkorea/video-prompt-maker --skill video-prompt-maker
 <summary><strong>English overview</strong></summary>
 
 Video Prompt Maker is a portable Agent Skill by Contentrium for creating, refining, and reviewing video-generation prompts. It organizes subjects, motion, environment, camera direction, visual style, and continuity, while preserving exact supplied Korean dialogue and on-screen text.
+
+HappyWan has a provider-specific video profile. Seed Audio 1.5 uses a separate audio-only branch for speech, ambience, and sound effects. This skill prepares instructions; it does not generate media.
 
 Use a native skill folder where Agent Skills are supported, a ZIP for supported web uploads, a `.skill` archive for Gemini CLI, or the complete Web Instructions file for instructions-only tools. Host support and code execution depend on the tool and account.
 
